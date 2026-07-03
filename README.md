@@ -676,4 +676,6 @@ Links like `https://movie-sphere-sigma.vercel.app/movie/1304313` show rich previ
 
 ## 📄 License
 
-This project is for educational and personal use. All media data is provided by TMDB, GIPHY, YouTube, and iTunes APIs. Video content is streamed from third-party embed sources.
+[MIT](MovieSphere_backend/LICENSE) — see the LICENSE file for details.
+
+All media data is provided by TMDB, GIPHY, YouTube, and iTunes APIs. Video content is streamed from third-party embed sources.
