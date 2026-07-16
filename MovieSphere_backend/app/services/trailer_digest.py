@@ -204,7 +204,7 @@ def _send_push(endpoint, p256dh, auth, payload):
 async def _should_send(sent_count):
     now = datetime.now(timezone.utc)
     minutes_elapsed = now.hour * 60 + now.minute
-    remaining_triggers = (24 * 60 - minutes_elapsed) // 30
+    remaining_triggers = (24 * 60 - minutes_elapsed) // 15
     if remaining_triggers <= 0:
         return False
     chance = (DAILY_LIMIT - sent_count) / max(remaining_triggers, 1)
