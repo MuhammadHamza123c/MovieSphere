@@ -2,7 +2,7 @@ import asyncio
 import httpx
 import json
 import random
-from datetime import date
+from datetime import date, datetime, timezone
 from app.core.config import TMDB_API_KEY, SUPABASE_URL, SUPABASE_KEY, GROQ_API_KEY
 
 SUPABASE_HEADERS = {
@@ -201,11 +201,25 @@ def _send_push(endpoint, p256dh, auth, payload):
         vapid_claims={'sub': 'mailto:hamza574656@gmail.com'},
     )
 
+async def _should_send(sent_count):
+    now = datetime.now(timezone.utc)
+    minutes_elapsed = now.hour * 60 + now.minute
+    remaining_triggers = (24 * 60 - minutes_elapsed) // 30
+    if remaining_triggers <= 0:
+        return False
+    chance = (DAILY_LIMIT - sent_count) / max(remaining_triggers, 1)
+    roll = random.random()
+    print(f'[Push] Chance={chance:.4f}, roll={roll:.4f}, sent={sent_count}, remaining={remaining_triggers}', flush=True)
+    return roll < chance
+
 async def send_next_push():
     sent_count = await _get_daily_sent_count()
     if sent_count >= DAILY_LIMIT:
         print(f'[Push] Daily limit {DAILY_LIMIT} reached, skipping', flush=True)
         return {'sent': False, 'reason': 'limit_reached', 'sent_today': sent_count}
+
+    if not await _should_send(sent_count):
+        return {'sent': False, 'reason': 'random_skip', 'sent_today': sent_count}
 
     record = await _get_random_unsent()
     if not record:
