@@ -10,6 +10,7 @@
       "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(googlebot|bingbot|duckduckbot|yandexbot|applebot|twitterbot|facebookexternalhit|linkedinbot|slackbot|whatsapp|telegrambot|discordbot).*" }],
       "dest": "https://movie-sphere-backend.vercel.app/MovieSphere/og/tv/$1"
     },
+    { "src": "/sitemap.xml", "dest": "https://movie-sphere-backend.vercel.app/MovieSphere/sitemap.xml" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]

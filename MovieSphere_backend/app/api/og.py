@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from app.core.config import TMDB_API_KEY
 import requests
 import json as _json
@@ -143,4 +143,39 @@ def og_tv(tv_id: int):
         release_date=(d.get('first_air_date') or '')[:10],
         rating=str(round(rating, 1)) if rating else '',
         genre_list=[g.get('name', '') for g in (d.get('genres') or []) if g.get('name')],
+    )
+
+
+@og_app.get('/MovieSphere/sitemap.xml')
+def sitemap():
+    """Lists public movie and TV pages from TMDB popular/top-rated lists."""
+    urls = {f'{SITE_URL}/': True}
+    sources = [('movie', 'popular'), ('movie', 'top_rated'),
+               ('tv', 'popular'), ('tv', 'top_rated')]
+    for kind, list_name in sources:
+        for page in range(1, 6):
+            try:
+                r = requests.get(
+                    f'https://api.themoviedb.org/3/{kind}/{list_name}',
+                    params={'api_key': TMDB_API_KEY, 'language': 'en-US', 'page': page},
+                    timeout=8,
+                )
+            except requests.RequestException:
+                break
+            if not r.ok:
+                break
+            for item in r.json().get('results', []):
+                if item.get('id'):
+                    urls[f'{SITE_URL}/{kind}/{item["id"]}'] = True
+
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc in urls:
+        lines.append(f'  <url><loc>{escape(loc)}</loc></url>')
+    lines.append('</urlset>')
+
+    return Response(
+        content='\n'.join(lines),
+        media_type='application/xml',
+        headers={'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800'},
     )

@@ -6,3 +6,5 @@ Disallow: /watch/
 Disallow: /favorites
 Disallow: /watch-later
 Disallow: /recommend
+
+Sitemap: https://movie-sphere-sigma.vercel.app/sitemap.xml
