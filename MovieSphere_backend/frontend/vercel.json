@@ -2,18 +2,15 @@
   "routes": [
     {
       "src": "/movie/(.*)",
+      "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(googlebot|bingbot|duckduckbot|yandexbot|applebot|twitterbot|facebookexternalhit|linkedinbot|slackbot|whatsapp|telegrambot|discordbot).*" }],
       "dest": "https://movie-sphere-backend.vercel.app/MovieSphere/og/movie/$1"
     },
     {
       "src": "/tv/(.*)",
+      "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(googlebot|bingbot|duckduckbot|yandexbot|applebot|twitterbot|facebookexternalhit|linkedinbot|slackbot|whatsapp|telegrambot|discordbot).*" }],
       "dest": "https://movie-sphere-backend.vercel.app/MovieSphere/og/tv/$1"
     },
-    {
-      "handle": "filesystem"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/index.html"
-    }
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

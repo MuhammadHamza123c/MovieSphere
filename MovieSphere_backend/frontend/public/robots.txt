@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /movie/
+Allow: /tv/
+Disallow: /auth
+Disallow: /watch/
+Disallow: /favorites
+Disallow: /watch-later
+Disallow: /recommend

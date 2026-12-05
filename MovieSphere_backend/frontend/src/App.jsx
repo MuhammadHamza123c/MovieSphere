@@ -1,4 +1,4 @@
-﻿import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useRef, useState, useEffect } from 'react'
 import { useAuth } from './hooks/useAuth'
 import { useCredits } from './hooks/useCredits'
@@ -78,15 +78,18 @@ export default function App() {
       <Routes>
       <Route path="/auth" element={user ? <Navigate to={from} replace /> : <AuthPage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
+      {/* Public detail pages: readable by visitors and search engines */}
+      <Route element={<AppLayout />}>
+        <Route path="/movie/:id" element={<DetailPage />} />
+        <Route path="/tv/:id" element={<DetailPage />} />
+        <Route path="/detail/:type/:id" element={<DetailPage />} />
+      </Route>
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/home" element={<HomePage />} />
         <Route path="/shows" element={<ShowsPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/favorites" element={<FavoritesPage />} />
         <Route path="/recommend" element={<RecommendPage />} />
-        <Route path="/movie/:id" element={<DetailPage />} />
-        <Route path="/tv/:id" element={<DetailPage />} />
-        <Route path="/detail/:type/:id" element={<DetailPage />} />
         <Route path="/watch/:type/:id" element={<WatchPage />} />
         <Route path="/watch/:type/:id/:season/:epi" element={<WatchPage />} />
         <Route path="/actor/:id" element={<ActorPage />} />
