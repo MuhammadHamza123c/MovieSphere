@@ -204,8 +204,8 @@ def _opted_out(c):
 
 
 def _week_key():
-    y, w, _ = date.today().isocalendar()
-    return f'{y}-W{w:02d}'
+    # One send per day: Saturday and Sunday each get their own digest.
+    return date.today().isoformat()
 
 
 def _get_state(c, week):
