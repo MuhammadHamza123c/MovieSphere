@@ -1,9 +1,7 @@
 import hashlib
 import hmac
 import os
-import smtplib
 from datetime import date, datetime, timezone
-from email.message import EmailMessage
 from html import escape
 
 import httpx
@@ -20,11 +18,9 @@ REST = f'{SUPABASE_URL}/rest/v1'
 BATCH_SIZE = 20   # emails per cron run (keeps us under Vercel's time limit)
 SUBJECT = '🎬 MovieSphere this week: new releases & trending'
 
-# SMTP settings from Vercel environment variables
-EMAIL_HOST = os.getenv('EMAIL_HOST') or 'smtp.gmail.com'
-EMAIL_PORT = int(os.getenv('EMAIL_PORT') or 587)
+# Brevo settings: BREVO_API_KEY is the API key, EMAIL_USER is the verified sender address
+BREVO_API_KEY = os.getenv('BREVO_API_KEY')
 EMAIL_USER = os.getenv('EMAIL_USER')
-EMAIL_PASS = os.getenv('EMAIL_PASS')
 
 HEADERS = {
     'apikey': SUPABASE_KEY,
@@ -125,25 +121,25 @@ def _email_html(new, trending, unsubscribe_url):
 </body></html>'''
 
 
-# ---------- SMTP sending ----------
+# ---------- sending through Brevo (HTTPS API) ----------
 
-def _smtp_connect():
-    server = smtplib.SMTP(EMAIL_HOST, EMAIL_PORT, timeout=20)
-    server.ehlo()
-    server.starttls()
-    server.ehlo()
-    server.login(EMAIL_USER, EMAIL_PASS)
-    return server
-
-
-def _build_message(to, html):
-    msg = EmailMessage()
-    msg['To'] = to
-    msg['From'] = f'MovieSphere <{EMAIL_USER}>'
-    msg['Subject'] = SUBJECT
-    msg.set_content(f"Open MovieSphere to see this week's picks: {SITE_URL}")
-    msg.add_alternative(html, subtype='html')
-    return msg
+def _brevo_send(to, html):
+    try:
+        r = httpx.post(
+            'https://api.brevo.com/v3/smtp/email',
+            headers={'api-key': BREVO_API_KEY, 'accept': 'application/json', 'content-type': 'application/json'},
+            json={
+                'sender': {'name': 'MovieSphere', 'email': EMAIL_USER},
+                'to': [{'email': to}],
+                'subject': SUBJECT,
+                'htmlContent': html,
+                'textContent': f"Open MovieSphere to see this week's picks: {SITE_URL}",
+            },
+            timeout=15,
+        )
+        return r.status_code in (200, 201), r.text[:200]
+    except Exception as e:
+        return False, str(e)
 
 
 # ---------- users, opt-outs and state ----------
@@ -215,62 +211,51 @@ def run_digest(key: str = Query(...), test_email: str | None = Query(default=Non
     """Called by cron. Sends one batch of the weekly digest. Use test_email to send one test copy."""
     if key != CRON_SECRET_KEY:
         raise HTTPException(status_code=403, detail='Invalid key')
-    if not (EMAIL_USER and EMAIL_PASS):
-        raise HTTPException(status_code=500, detail='Email is not configured (EMAIL_USER / EMAIL_PASS)')
+    if not (BREVO_API_KEY and EMAIL_USER):
+        raise HTTPException(status_code=500, detail='Email is not configured (BREVO_API_KEY / EMAIL_USER)')
 
     new, trending = _build_content()
 
-    try:
-        server = _smtp_connect()
-    except smtplib.SMTPAuthenticationError:
-        raise HTTPException(status_code=502, detail='SMTP login failed. Check EMAIL_PASS (use a Gmail App Password)')
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f'SMTP connection failed: {e}')
+    if test_email:
+        ok, detail = _brevo_send(test_email, _email_html(new, trending, _unsub_url('test')))
+        if not ok:
+            raise HTTPException(status_code=502, detail=f'Brevo error: {detail}')
+        return {'test_sent': True, 'to': test_email}
 
-    try:
-        if test_email:
-            server.send_message(_build_message(test_email, _email_html(new, trending, _unsub_url('test'))))
-            return {'test_sent': True, 'to': test_email}
+    week = _week_key()
+    with httpx.Client(timeout=20) as c:
+        state = _get_state(c, week)
+        if state['done']:
+            return {'week': week, 'status': 'already_sent'}
+        users = _all_users(c)
+        skip = _opted_out(c)
 
-        week = _week_key()
-        with httpx.Client(timeout=20) as c:
-            state = _get_state(c, week)
-            if state['done']:
-                return {'week': week, 'status': 'already_sent'}
-            users = _all_users(c)
-            skip = _opted_out(c)
+    recipients = [u for u in users if u['id'] not in skip]
+    offset = state['next_offset']
+    batch = recipients[offset:offset + BATCH_SIZE]
 
-        recipients = [u for u in users if u['id'] not in skip]
-        offset = state['next_offset']
-        batch = recipients[offset:offset + BATCH_SIZE]
+    sent = failed = 0
+    for u in batch:
+        ok, detail = _brevo_send(u['email'], _email_html(new, trending, _unsub_url(u['id'])))
+        if ok:
+            sent += 1
+        else:
+            failed += 1
+            print(f'[Digest] Failed for {u["id"]}: {detail}', flush=True)
 
-        sent = failed = 0
-        for u in batch:
-            try:
-                server.send_message(_build_message(u['email'], _email_html(new, trending, _unsub_url(u['id']))))
-                sent += 1
-            except Exception as e:
-                failed += 1
-                print(f'[Digest] Failed for {u["id"]}: {e}', flush=True)
+    new_offset = offset + len(batch)
+    done = new_offset >= len(recipients)
+    with httpx.Client(timeout=20) as c:
+        _save_state(c, week, new_offset, done)
 
-        new_offset = offset + len(batch)
-        done = new_offset >= len(recipients)
-        with httpx.Client(timeout=20) as c:
-            _save_state(c, week, new_offset, done)
-
-        return {
-            'week': week,
-            'total_recipients': len(recipients),
-            'sent': sent,
-            'failed': failed,
-            'next_offset': new_offset,
-            'done': done,
-        }
-    finally:
-        try:
-            server.quit()
-        except Exception:
-            pass
+    return {
+        'week': week,
+        'total_recipients': len(recipients),
+        'sent': sent,
+        'failed': failed,
+        'next_offset': new_offset,
+        'done': done,
+    }
 
 
 @digest_app.get('/MovieSphere/digest/unsubscribe', response_class=HTMLResponse)
