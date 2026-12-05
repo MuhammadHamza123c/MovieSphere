@@ -166,8 +166,8 @@ export default function CalendarPage() {
                       </div>
 
                       {hasRelease && (
-                        <div className="flex-1 grid grid-cols-2 gap-1">
-                          {items.slice(0, 4).map((item, j) => {
+                        <div className="flex-1 grid grid-cols-2 gap-1 content-start max-h-[260px] overflow-y-auto pr-0.5">
+                          {items.map((item, j) => {
                             const key = `${item.media_type}-${item.id}`
                             const active = reminders.has(key)
                             return (
@@ -176,9 +176,9 @@ export default function CalendarPage() {
                                 onClick={() => navigate(`/detail/${item.media_type}/${item.id}`)}
                                 className="group block cursor-pointer"
                               >
-                                <div className="aspect-[2/3] rounded-lg overflow-hidden border border-[var(--border-primary)]/60 bg-gray-800 relative shadow-sm hover:shadow-md hover:shadow-indigo-500/10 hover:border-indigo-400/40 transition-all duration-200">
+                                <div className="aspect-[2/3] rounded-xl overflow-hidden ring-1 ring-white/10 bg-gray-800 relative shadow-md shadow-black/30 group-hover:-translate-y-0.5 group-hover:shadow-xl group-hover:shadow-indigo-500/20 group-hover:ring-indigo-400/40 transition-all duration-300">
                                   {item.poster ? (
-                                    <img src={item.poster} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" loading="lazy" />
+                                    <img src={item.poster} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" />
                                   ) : (
                                     <div className="w-full h-full flex items-center justify-center text-gray-600 text-[8px]">No poster</div>
                                   )}
@@ -197,10 +197,10 @@ export default function CalendarPage() {
                                     aria-label={active ? 'Remove reminder' : 'Notify me on release day'}
                                     title={active ? 'Reminder set. Click to remove' : 'Notify me on release day'}
                                     disabled={busyKey === key}
-                                    className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full flex items-center justify-center backdrop-blur-md border cursor-pointer transition-all hover:scale-110 disabled:opacity-60 ${
+                                    className={`absolute top-1 left-1 z-10 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md border cursor-pointer transition-all hover:scale-110 disabled:opacity-60 ${
                                       active
-                                        ? 'bg-indigo-500 border-indigo-300/40 text-white shadow-lg shadow-indigo-500/40'
-                                        : 'bg-black/50 border-white/15 text-white/80 hover:text-white'
+                                        ? 'bg-indigo-500 border-indigo-300/50 text-white shadow-lg shadow-indigo-500/50'
+                                        : 'bg-black/70 border-white/30 text-white hover:bg-indigo-500/80'
                                     }`}
                                   >
                                     <svg className="w-3 h-3" fill={active ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -208,7 +208,9 @@ export default function CalendarPage() {
                                     </svg>
                                   </button>
 
-                                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+                                  <div className="absolute inset-x-0 bottom-0 pt-6 pb-1.5 px-1.5 bg-gradient-to-t from-black/90 via-black/50 to-transparent pointer-events-none">
+                                    <p className="text-[9px] font-semibold text-white truncate leading-tight">{item.title}</p>
+                                  </div>
                                 </div>
                               </div>
                             )

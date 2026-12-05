@@ -1,4 +1,4 @@
-﻿import { NavLink } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useState } from 'react'
 import { useTheme } from '../../context/ThemeContext'
@@ -19,14 +19,18 @@ const nav = [
   { to: '/trivia', label: 'Trivia', icon: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25' },
 ]
 
+const TRASH_ICON = 'M6 7h12M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-7 0l1 12a2 2 0 002 2h4a2 2 0 002-2l1-12'
+
 export default function Sidebar() {
   const { user, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
+  const { credits } = useCredits()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const { credits } = useCredits()
+  const initial = (user?.username || user?.email || 'U')[0].toUpperCase()
+  const displayName = user?.username || user?.email || ''
 
   const handleDeleteAccount = async () => {
     setDeleting(true)
@@ -41,10 +45,10 @@ export default function Sidebar() {
     }
   }
 
-  const navLinkClasses = ({ isActive }) =>
-    `flex items-center h-8 rounded-lg text-xs font-medium transition-all duration-200 ${
+  const linkClass = ({ isActive }) =>
+    `relative flex items-center gap-3 h-10 rounded-xl px-3 text-[13px] font-medium transition-all duration-200 ${
       isActive
-        ? 'bg-indigo-500/15 text-indigo-400'
+        ? 'bg-gradient-to-r from-indigo-500/25 to-purple-500/10 text-white shadow-inner shadow-indigo-500/10'
         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
     }`
 
@@ -53,71 +57,63 @@ export default function Sidebar() {
       {/* Mobile hamburger */}
       <button
         onClick={() => setMobileOpen(true)}
-        className="md:hidden fixed top-3 left-3 z-50 w-10 h-10 flex items-center justify-center bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+        aria-label="Open menu"
+        className="md:hidden fixed top-3 left-3 z-50 w-10 h-10 flex items-center justify-center msp-glass border border-[var(--border-primary)] rounded-xl text-[var(--text-secondary)] hover:text-white cursor-pointer"
       >
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
 
-      {/* Mobile drawer overlay */}
+      {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-40 bg-black/60" onClick={() => setMobileOpen(false)}>
-          <div className="fixed left-0 top-0 bottom-0 w-64 bg-[var(--bg-secondary)] border-r border-[var(--border-primary)] shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center gap-3 h-14 border-b border-[var(--border-primary)] px-4">
-              <div className="w-7 h-7 rounded bg-gradient-to-br from-indigo-400 to-purple-400" />
-              <h1 className="text-base font-extrabold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">MovieSphere</h1>
+        <div className="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)}>
+          <div
+            className="fixed left-0 top-0 bottom-0 w-72 bg-[var(--bg-secondary)] border-r border-[var(--border-primary)] shadow-2xl flex flex-col"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 h-16 px-5">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white font-black text-sm shadow-lg shadow-indigo-500/30">M</div>
+              <span className="text-base font-black msp-title-gradient">MovieSphere</span>
             </div>
-            <nav className="flex-1 py-3 px-2 flex flex-col gap-0.5">
+
+            <nav className="flex-1 px-3 py-2 flex flex-col gap-1 overflow-y-auto">
               {nav.map(item => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 h-9 rounded-lg text-xs font-medium transition-all ${
-                      isActive
-                        ? 'bg-indigo-500/15 text-indigo-400'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
-                    }`
-                  }
-                >
-                  <svg className="w-4 h-4 ml-2 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
-                  </svg>
-                  {item.label}
+                <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} className={linkClass}>
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-indigo-400 to-purple-400" />}
+                      <svg className="w-[18px] h-[18px] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
+                      </svg>
+                      {item.label}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </nav>
+
             {credits && (
-              <div className="px-4 py-2">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-500/10 text-indigo-300 text-sm font-medium">
+              <div className="px-4 pb-2">
+                <div className="flex items-center gap-2 px-3 h-10 rounded-xl bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold">
                   <span>⚡</span>
-                  <span>{credits.credits_remaining}/100 credits</span>
+                  <span>{credits.credits_remaining}<span className="text-amber-300/60 font-medium">/100 credits</span></span>
                 </div>
               </div>
             )}
-            <div className="border-t border-[var(--border-primary)] px-4 py-3 flex gap-2">
-              <button onClick={toggleTheme} className="flex-1 flex items-center justify-center gap-2 h-10 rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer text-sm">
-                {theme === 'dark' ? '☀️' : '🌙'} {theme === 'dark' ? 'Light' : 'Dark'}
+
+            <div className="px-4 pb-3">
+              <button onClick={toggleTheme} className="w-full h-10 rounded-xl border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer text-sm">
+                {theme === 'dark' ? '☀️ Light mode' : '🌙 Dark mode'}
               </button>
             </div>
+
             {user && (
-              <div className="border-t border-[var(--border-primary)] px-4 py-4">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                    {(user.username || user.email || 'U')[0].toUpperCase()}
-                  </div>
-                  <span className="text-sm text-[var(--text-secondary)] truncate flex-1">{user.username || user.email}</span>
-                  <button onClick={() => setShowDeleteModal(true)} title="Delete account"
-                    className="w-7 h-7 flex items-center justify-center rounded-lg text-red-500/50 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer border-0 bg-transparent flex-shrink-0">
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                    </svg>
-                  </button>
-                </div>
-                <button onClick={logout} className="w-full text-sm px-3 py-2 rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer">
-                  Sign Out
+              <div className="border-t border-[var(--border-primary)] p-4 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">{initial}</div>
+                <span className="text-sm text-[var(--text-secondary)] truncate flex-1">{displayName}</span>
+                <button onClick={logout} className="text-xs px-3 py-1.5 rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer bg-transparent">
+                  Sign out
                 </button>
               </div>
             )}
@@ -125,110 +121,95 @@ export default function Sidebar() {
         </div>
       )}
 
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex group w-12 hover:w-52 bg-[var(--bg-secondary)] border-r border-[var(--border-primary)] flex-col flex-shrink-0 h-screen sticky top-0 transition-all duration-200 z-50">
-        <div className="flex items-center h-12 border-b border-[var(--border-primary)]">
-          <div className="flex items-center justify-center w-12 min-w-[48px]">
-            <div className="w-4 h-4 rounded bg-gradient-to-br from-indigo-400 to-purple-400" />
+      {/* Desktop rail: 76px wide, expands to 240px on hover over the page */}
+      <aside className="hidden md:block group w-[76px] flex-shrink-0 h-screen sticky top-0 z-50">
+        <div className="absolute inset-y-0 left-0 w-[76px] group-hover:w-60 overflow-hidden flex flex-col bg-[var(--bg-secondary)]/95 backdrop-blur-xl border-r border-[var(--border-primary)] shadow-xl shadow-black/20 transition-[width] duration-300 ease-out">
+          {/* Logo */}
+          <div className="flex items-center gap-3 h-16 px-[22px] flex-shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white font-black text-sm shadow-lg shadow-indigo-500/30 flex-shrink-0">M</div>
+            <span className="hidden group-hover:inline text-base font-black msp-title-gradient whitespace-nowrap">MovieSphere</span>
           </div>
-          <h1 className="text-sm font-extrabold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent whitespace-nowrap hidden group-hover:block">
-            MovieSphere
-          </h1>
-        </div>
-        <nav className="flex-1 py-3 flex flex-col gap-0.5">
-          {nav.map(item => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={navLinkClasses}
-            >
-              <div className="flex items-center justify-center w-12 min-w-[48px]">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
-                </svg>
-              </div>
-              <span className="hidden group-hover:inline text-xs">{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        {credits && (
-          <>
-            <div className="px-2 mb-0.5 hidden group-hover:block">
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-500/10 text-indigo-300 text-[11px] font-medium">
+
+          {/* Navigation */}
+          <nav className="flex-1 px-3 py-2 flex flex-col gap-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
+            {nav.map(item => (
+              <NavLink key={item.to} to={item.to} title={item.label} className={`${linkClass({ isActive: false })}`}>
+                {({ isActive }) => (
+                  <div className={`w-full flex items-center justify-center group-hover:justify-start gap-3 h-10 rounded-xl px-0 group-hover:px-3 transition-all duration-200 ${
+                    isActive
+                      ? 'bg-gradient-to-r from-indigo-500/25 to-purple-500/10 text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                  }`}>
+                    {isActive && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-indigo-400 to-purple-400" />}
+                    <svg className="w-[18px] h-[18px] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
+                    </svg>
+                    <span className="hidden group-hover:inline text-[13px] font-medium whitespace-nowrap">{item.label}</span>
+                  </div>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Credits */}
+          {credits && (
+            <div className="px-3 pb-2">
+              <div className="flex items-center justify-center group-hover:justify-start gap-2 h-10 rounded-xl px-0 group-hover:px-3 bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold">
                 <span>⚡</span>
-                <span>{credits.credits_remaining}/100</span>
+                <span className="group-hover:hidden">{credits.credits_remaining}</span>
+                <span className="hidden group-hover:inline whitespace-nowrap">{credits.credits_remaining}<span className="text-amber-300/60 font-medium">/100 credits</span></span>
               </div>
             </div>
-            <div className="flex items-center justify-center w-12 min-w-[48px] mb-0.5 hidden group-hover:hidden">
-              <div className="w-6 h-6 flex items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-300 text-[10px] font-bold">
-                {credits.credits_remaining}
-              </div>
-            </div>
-          </>
-        )}
-        {/* Theme toggle */}
-        <div className="px-2 mb-1 hidden group-hover:block">
-          <button onClick={toggleTheme} className="w-full flex items-center gap-2 h-7 rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer text-[11px] justify-center">
-            {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
-          </button>
-        </div>
-        <div className="flex items-center justify-center w-12 min-w-[48px] mb-1 hidden group-hover:hidden">
-          <button onClick={toggleTheme} className="w-6 h-6 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer text-xs">
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-        </div>
-        {user && (
-          <div className="border-t border-[var(--border-primary)]">
-            <div className="py-2">
-              <div className="flex items-center h-8 mb-1">
-                <div className="flex items-center justify-center w-12 min-w-[48px]">
-                  <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-[10px]">
-                    {(user.username || user.email || 'U')[0].toUpperCase()}
-                  </div>
-                </div>
-                <span className="text-xs text-[var(--text-secondary)] truncate hidden group-hover:block flex-1">{user.username || user.email}</span>
-                <button onClick={() => setShowDeleteModal(true)} title="Delete account"
-                  className="flex items-center justify-center w-12 min-w-[48px] hidden group-hover:flex">
-                  <div className="w-6 h-6 flex items-center justify-center rounded-lg text-red-500/50 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer">
-                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                    </svg>
-                  </div>
-                </button>
-                <button onClick={() => setShowDeleteModal(true)} title="Delete account"
-                  className="flex items-center justify-center w-12 min-w-[48px] hidden group-hover:hidden">
-                  <div className="w-6 h-6 flex items-center justify-center rounded-lg text-red-500/50 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer">
-                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                    </svg>
-                  </div>
-                </button>
-              </div>
-              <div className="hidden group-hover:block px-2">
-                <button onClick={logout} className="w-full text-xs px-2 py-1.5 rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer">
-                  Sign Out
-                </button>
-              </div>
-            </div>
+          )}
+
+          {/* Theme toggle */}
+          <div className="px-3 pb-2">
+            <button onClick={toggleTheme} title="Toggle theme" className="w-full flex items-center justify-center group-hover:justify-start gap-3 h-10 rounded-xl px-0 group-hover:px-3 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer bg-transparent border-0">
+              <span className="text-base leading-none">{theme === 'dark' ? '☀️' : '🌙'}</span>
+              <span className="hidden group-hover:inline text-[13px] whitespace-nowrap">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+            </button>
           </div>
-        )}
+
+          {/* User */}
+          {user && (
+            <div className="border-t border-[var(--border-primary)] p-3">
+              <div className="flex items-center justify-center group-hover:justify-start gap-3">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0 ring-2 ring-indigo-400/20">{initial}</div>
+                <div className="hidden group-hover:block min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{displayName}</p>
+                  <button onClick={logout} className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer bg-transparent border-0 p-0">Sign out</button>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowDeleteModal(true)}
+                title="Delete account"
+                className="mt-2 w-full flex items-center justify-center group-hover:justify-start gap-3 h-9 rounded-xl px-0 group-hover:px-3 text-red-400/60 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer bg-transparent border-0"
+              >
+                <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={TRASH_ICON} />
+                </svg>
+                <span className="hidden group-hover:inline text-[12px] whitespace-nowrap">Delete account</span>
+              </button>
+            </div>
+          )}
+        </div>
       </aside>
 
       {showDeleteModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60" onClick={() => !deleting && setShowDeleteModal(false)}>
-          <div className="bg-[#12142a] border border-red-900/40 rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl shadow-black/50" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => !deleting && setShowDeleteModal(false)}>
+          <div className="bg-[var(--bg-secondary)] border border-red-900/40 rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl shadow-black/50" onClick={e => e.stopPropagation()}>
             <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
               <svg className="w-6 h-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
               </svg>
             </div>
-            <h3 className="text-lg font-bold text-white text-center mb-2">Delete Account?</h3>
-            <p className="text-sm text-gray-400 text-center mb-6">
+            <h3 className="text-lg font-bold text-[var(--text-primary)] text-center mb-2">Delete Account?</h3>
+            <p className="text-sm text-[var(--text-secondary)] text-center mb-6">
               This will permanently delete your account, favorites, watch later, comments, and all saved data. This cannot be undone.
             </p>
             <div className="flex gap-3">
               <button onClick={() => setShowDeleteModal(false)} disabled={deleting}
-                className="flex-1 py-2.5 rounded-xl border border-gray-700/50 text-sm text-gray-300 hover:bg-white/5 transition-all cursor-pointer bg-transparent disabled:opacity-50">
+                className="flex-1 py-2.5 rounded-xl border border-[var(--border-primary)] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] transition-all cursor-pointer bg-transparent disabled:opacity-50">
                 Cancel
               </button>
               <button onClick={handleDeleteAccount} disabled={deleting}
