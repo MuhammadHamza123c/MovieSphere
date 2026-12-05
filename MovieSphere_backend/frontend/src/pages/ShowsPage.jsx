@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
-import { fetchShows, fetchGenres, fetchFavorites, fetchContinueWatching, fetchTrending } from '../api/endpoints'
-import TrendingHero from '../components/TrendingHero'
+﻿import { useState, useEffect } from 'react'
+import { fetchShows, fetchGenres, fetchFavorites, fetchContinueWatching } from '../api/endpoints'
 import MovieGrid from '../components/MovieGrid'
 import GenreFilter from '../components/GenreFilter'
 import Pagination from '../components/Pagination'
@@ -11,11 +10,6 @@ export default function ShowsPage() {
   const [loading, setLoading] = useState(true)
   const [genres, setGenres] = useState([])
   const [selectedGenre, setSelectedGenre] = useState('')
-  const [hero, setHero] = useState(null)
-
-  useEffect(() => {
-    fetchTrending('week').then(list => setHero(list.find(i => i.media_type === 'tv') || null)).catch(() => {})
-  }, [])
 
   useEffect(() => { fetchGenres().then(g => setGenres(g.tv)).catch(() => {}) }, [])
 
@@ -47,8 +41,6 @@ export default function ShowsPage() {
 
   return (
     <div className="space-y-8">
-      <TrendingHero item={hero} type="tv" />
-
       <div>
         <h2 className="text-xl font-extrabold text-gray-100">TV Shows</h2>
         <p className="text-sm text-gray-500 mt-1">{selectedGenre ? 'Filtered by genre' : 'Popular series right now'}</p>
