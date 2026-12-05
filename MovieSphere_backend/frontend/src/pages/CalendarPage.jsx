@@ -1,16 +1,22 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import client from '../api/client'
+import { fetchReminders, addReminder, removeReminder } from '../api/endpoints'
+import { ensurePushSubscription } from '../utils/push'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 
 export default function CalendarPage() {
+  const navigate = useNavigate()
   const now = new Date()
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [year, setYear] = useState(now.getFullYear())
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [reminders, setReminders] = useState(new Set())
+  const [busyKey, setBusyKey] = useState(null)
+  const [toast, setToast] = useState('')
 
   useEffect(() => {
     setLoading(true)
@@ -18,6 +24,47 @@ export default function CalendarPage() {
       .then(({ data: d }) => { setData(d.MovieSphere); setLoading(false) })
       .catch(() => setLoading(false))
   }, [month, year])
+
+  useEffect(() => {
+    fetchReminders()
+      .then(list => setReminders(new Set(list.map(r => `${r.media_type}-${r.media_id}`))))
+      .catch(() => {})
+  }, [])
+
+  const showToast = (msg) => {
+    setToast(msg)
+    setTimeout(() => setToast(''), 3000)
+  }
+
+  const toggleReminder = async (item, e) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const key = `${item.media_type}-${item.id}`
+    if (busyKey) return
+    setBusyKey(key)
+    try {
+      if (reminders.has(key)) {
+        await removeReminder(item.media_type, item.id)
+        setReminders(prev => { const next = new Set(prev); next.delete(key); return next })
+        showToast('Reminder removed')
+      } else {
+        await ensurePushSubscription()
+        await addReminder({
+          media_id: item.id,
+          media_type: item.media_type,
+          title: item.title,
+          poster_url: item.poster,
+          release_date: item.release_date,
+        })
+        setReminders(prev => new Set(prev).add(key))
+        showToast(`🔔 We'll notify you on ${item.release_date}`)
+      }
+    } catch (err) {
+      showToast(err.message || 'Could not set reminder')
+    } finally {
+      setBusyKey(null)
+    }
+  }
 
   const goPrev = () => { if (month === 1) { setMonth(12); setYear(y => y - 1) } else setMonth(m => m - 1) }
   const goNext = () => { if (month === 12) { setMonth(1); setYear(y => y + 1) } else setMonth(m => m + 1) }
@@ -42,6 +89,13 @@ export default function CalendarPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+      {/* Toast */}
+      {toast && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl msp-glass border border-indigo-400/30 text-sm text-white shadow-xl">
+          {toast}
+        </div>
+      )}
+
       {/* Header */}
       <div className="relative mb-6 sm:mb-8 rounded-2xl overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/30 via-purple-600/20 to-transparent" />
@@ -53,6 +107,7 @@ export default function CalendarPage() {
               <p className="text-sm text-indigo-300/80 mt-1">
                 {totalReleases > 0 ? `${totalReleases} release${totalReleases > 1 ? 's' : ''} this month` : 'No releases this month'}
               </p>
+              <p className="text-xs text-white/50 mt-1">Tap 🔔 on any release to get a notification on that day.</p>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={goToday} className="hidden sm:flex px-4 py-2 text-xs font-semibold rounded-xl bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-all cursor-pointer border-0 backdrop-blur-sm">
@@ -108,31 +163,56 @@ export default function CalendarPage() {
                         }`}>
                           {day}
                         </div>
-
                       </div>
 
                       {hasRelease && (
                         <div className="flex-1 grid grid-cols-2 gap-1">
-                          {items.slice(0, 4).map((item, j) => (
-                            <Link key={j} to={`/detail/${item.media_type}/${item.id}`} className="group block">
-                              <div className="aspect-[2/3] rounded-lg overflow-hidden border border-[var(--border-primary)]/60 bg-gray-800 relative shadow-sm hover:shadow-md hover:shadow-indigo-500/10 hover:border-indigo-400/40 transition-all duration-200">
-                                {item.poster ? (
-                                  <img src={item.poster} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" loading="lazy" />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-gray-600 text-[8px]">No poster</div>
-                                )}
-                                <div className="absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                  <span className={`px-1 py-[1px] rounded text-[7px] font-bold uppercase tracking-wide ${
-                                    item.media_type === 'movie' ? 'bg-indigo-500/90 text-white' : 'bg-emerald-500/90 text-white'
-                                  }`}>
-                                    {item.media_type === 'movie' ? 'M' : 'TV'}
-                                  </span>
-                                </div>
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-                              </div>
-                            </Link>
-                          ))}
+                          {items.slice(0, 4).map((item, j) => {
+                            const key = `${item.media_type}-${item.id}`
+                            const active = reminders.has(key)
+                            return (
+                              <div
+                                key={j}
+                                onClick={() => navigate(`/detail/${item.media_type}/${item.id}`)}
+                                className="group block cursor-pointer"
+                              >
+                                <div className="aspect-[2/3] rounded-lg overflow-hidden border border-[var(--border-primary)]/60 bg-gray-800 relative shadow-sm hover:shadow-md hover:shadow-indigo-500/10 hover:border-indigo-400/40 transition-all duration-200">
+                                  {item.poster ? (
+                                    <img src={item.poster} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" loading="lazy" />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-gray-600 text-[8px]">No poster</div>
+                                  )}
 
+                                  <div className="absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                    <span className={`px-1 py-[1px] rounded text-[7px] font-bold uppercase tracking-wide ${
+                                      item.media_type === 'movie' ? 'bg-indigo-500/90 text-white' : 'bg-emerald-500/90 text-white'
+                                    }`}>
+                                      {item.media_type === 'movie' ? 'M' : 'TV'}
+                                    </span>
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    onClick={(e) => toggleReminder(item, e)}
+                                    aria-label={active ? 'Remove reminder' : 'Notify me on release day'}
+                                    title={active ? 'Reminder set. Click to remove' : 'Notify me on release day'}
+                                    disabled={busyKey === key}
+                                    className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full flex items-center justify-center backdrop-blur-md border cursor-pointer transition-all hover:scale-110 disabled:opacity-60 ${
+                                      active
+                                        ? 'bg-indigo-500 border-indigo-300/40 text-white shadow-lg shadow-indigo-500/40'
+                                        : 'bg-black/50 border-white/15 text-white/80 hover:text-white'
+                                    }`}
+                                  >
+                                    <svg className="w-3 h-3" fill={active ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                                    </svg>
+                                  </button>
+
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
                       )}
                     </div>
