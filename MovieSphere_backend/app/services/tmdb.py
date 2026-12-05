@@ -21,6 +21,7 @@ def get_movies_series(page_number: int, genre_id: str = ''):
             'Release_date': result[i]['release_date'],
             'Genre': '|'.join([tmdb_movie_genres.get(genre_id, 'Unknown') for genre_id in result[i]['genre_ids']]),
             'Popularity': result[i]['popularity'],
+            'Rating': result[i].get('vote_average'),
             'Poster_path': f"https://image.tmdb.org/t/p/w500{result[i]['poster_path']}",
             'Backdrop_path': f"https://image.tmdb.org/t/p/w1280{result[i]['backdrop_path']}" if result[i].get('backdrop_path') else None
         }
@@ -46,6 +47,7 @@ def tv_shows_get(page_number: int, genre_id: str = ''):
             'Starting Date': result[i].get('first_air_date'),
             'Genre': '|'.join([tmdb_tv_genres.get(genre_ids, 'Unknown') for genre_ids in result[i].get('genre_ids')]),
             'Popularity': result[i].get('popularity'),
+            'Rating': result[i].get('vote_average'),
             'Poster_path': (
                 f"https://image.tmdb.org/t/p/w500{result[i]['poster_path']}"
                 if result[i].get('poster_path')
@@ -601,7 +603,10 @@ def get_trending(time_window: str = 'day', page: int = 1):
             'Genre': '|'.join([genre_map.get(gid, 'Unknown') for gid in item.get('genre_ids', [])]),
             'Popularity': item.get('vote_average', 0),
             'Poster_path': f"https://image.tmdb.org/t/p/w500{item.get('poster_path')}" if item.get('poster_path') else None,
-            'media_type': media_type
+            'media_type': media_type,
+            'Overview': item.get('overview') or '',
+            'Rating': item.get('vote_average'),
+            'Backdrop_path': f"https://image.tmdb.org/t/p/w1280{item.get('backdrop_path')}" if item.get('backdrop_path') else None,
         })
     return data_list
 

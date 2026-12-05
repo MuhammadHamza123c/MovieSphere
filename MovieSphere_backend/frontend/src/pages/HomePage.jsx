@@ -1,6 +1,7 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchHome, fetchGenres, fetchFavorites, fetchContinueWatching } from '../api/endpoints'
+import { fetchHome, fetchGenres, fetchFavorites, fetchContinueWatching, fetchTrending } from '../api/endpoints'
+import TrendingHero from '../components/TrendingHero'
 import { useRecentlyViewed } from '../hooks/useRecentlyViewed'
 import MovieGrid from '../components/MovieGrid'
 import GenreFilter from '../components/GenreFilter'
@@ -13,6 +14,11 @@ export default function HomePage() {
   const [genres, setGenres] = useState([])
   const [selectedGenre, setSelectedGenre] = useState('')
   const { recentlyViewed } = useRecentlyViewed()
+  const [hero, setHero] = useState(null)
+
+  useEffect(() => {
+    fetchTrending('week').then(list => setHero(list.find(i => i.media_type === 'movie') || null)).catch(() => {})
+  }, [])
 
   useEffect(() => { fetchGenres().then(g => setGenres(g.movie)).catch(() => {}) }, [])
 
@@ -48,6 +54,8 @@ export default function HomePage() {
 
   return (
     <div className="space-y-8">
+
+      <TrendingHero item={hero} type="movie" />
 
       <section>
         <div className="flex items-end justify-between mb-5">

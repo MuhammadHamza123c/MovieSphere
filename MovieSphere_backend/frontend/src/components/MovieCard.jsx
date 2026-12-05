@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { addFavorite, removeFavorite } from '../api/endpoints'
 import { useAuth } from '../hooks/useAuth'
@@ -15,8 +15,9 @@ export default function MovieCard({ item, onFavChange, mediaType: forceMediaType
   const posterUrl = poster && !imgFailed ? (poster.startsWith('http') ? poster : `https://image.tmdb.org/t/p/w400${poster}`) : ''
   const date = item.Release_date || item['Starting Date'] || item.release_date || ''
   const year = date.split('-')[0]
-  const rating = item.Popularity || item.vote_average || 0
-  const displayRating = rating ? (typeof rating === 'number' ? rating.toFixed(1) : rating) : ''
+  // Real rating out of 10. Popularity scores (e.g. 350) are not ratings, so they are skipped.
+  const rawRating = item.Rating ?? item.vote_average ?? (item.Popularity <= 10 ? item.Popularity : null)
+  const displayRating = typeof rawRating === 'number' && rawRating > 0 ? rawRating.toFixed(1) : ''
   const mediaType = forceMediaType || item.media_type || 'movie'
 
   useEffect(() => { setIsFav(item._isFav || false) }, [item._isFav])
@@ -65,8 +66,8 @@ export default function MovieCard({ item, onFavChange, mediaType: forceMediaType
           </button>
         </div>
         {displayRating && (
-          <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-bold text-white bg-gradient-to-br from-yellow-500 to-orange-600 shadow-lg">
-            {displayRating}
+          <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-bold text-white bg-gradient-to-br from-yellow-500 to-orange-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+            ⭐ {displayRating}/10
           </div>
         )}
         {year && (
