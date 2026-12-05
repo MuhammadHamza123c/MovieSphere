@@ -1,7 +1,7 @@
-import base64
 import hashlib
 import hmac
-from concurrent.futures import ThreadPoolExecutor
+import os
+import smtplib
 from datetime import date, datetime, timezone
 from email.message import EmailMessage
 from html import escape
@@ -10,19 +10,21 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse
 
-from app.core.config import (
-    SUPABASE_URL, SUPABASE_KEY, CRON_SECRET_KEY, TMDB_API_KEY,
-    GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_USER,
-)
+from app.core.config import SUPABASE_URL, SUPABASE_KEY, CRON_SECRET_KEY, TMDB_API_KEY
 
 digest_app = APIRouter()
 
 SITE_URL = 'https://movie-sphere-sigma.vercel.app'
 API_URL = 'https://movie-sphere-backend.vercel.app'
 REST = f'{SUPABASE_URL}/rest/v1'
-BATCH_SIZE = 20          # emails per cron run (keeps us under Vercel's time limit)
-WORKERS = 4              # parallel Gmail requests per run
+BATCH_SIZE = 20   # emails per cron run (keeps us under Vercel's time limit)
 SUBJECT = '🎬 MovieSphere this week: new releases & trending'
+
+# SMTP settings from Vercel environment variables
+EMAIL_HOST = os.getenv('EMAIL_HOST') or 'smtp.gmail.com'
+EMAIL_PORT = int(os.getenv('EMAIL_PORT') or 587)
+EMAIL_USER = os.getenv('EMAIL_USER')
+EMAIL_PASS = os.getenv('EMAIL_PASS')
 
 HEADERS = {
     'apikey': SUPABASE_KEY,
@@ -123,39 +125,25 @@ def _email_html(new, trending, unsubscribe_url):
 </body></html>'''
 
 
-# ---------- Gmail sending ----------
+# ---------- SMTP sending ----------
 
-def _gmail_token():
-    r = httpx.post(
-        'https://oauth2.googleapis.com/token',
-        data={
-            'client_id': GMAIL_CLIENT_ID,
-            'client_secret': GMAIL_CLIENT_SECRET,
-            'refresh_token': GMAIL_REFRESH_TOKEN,
-            'grant_type': 'refresh_token',
-        },
-        timeout=15,
-    )
-    if r.status_code != 200:
-        raise HTTPException(status_code=502, detail=f'Gmail auth failed: {r.text[:200]}')
-    return r.json()['access_token']
+def _smtp_connect():
+    server = smtplib.SMTP(EMAIL_HOST, EMAIL_PORT, timeout=20)
+    server.ehlo()
+    server.starttls()
+    server.ehlo()
+    server.login(EMAIL_USER, EMAIL_PASS)
+    return server
 
 
-def _send(token, to, html):
+def _build_message(to, html):
     msg = EmailMessage()
     msg['To'] = to
-    msg['From'] = f'MovieSphere <{GMAIL_USER}>'
+    msg['From'] = f'MovieSphere <{EMAIL_USER}>'
     msg['Subject'] = SUBJECT
-    msg.set_content(f'Open MovieSphere to see this week\'s picks: {SITE_URL}')
+    msg.set_content(f"Open MovieSphere to see this week's picks: {SITE_URL}")
     msg.add_alternative(html, subtype='html')
-    raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
-    r = httpx.post(
-        'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
-        headers={'Authorization': f'Bearer {token}'},
-        json={'raw': raw},
-        timeout=20,
-    )
-    return r.status_code == 200, r.text[:200]
+    return msg
 
 
 # ---------- users, opt-outs and state ----------
@@ -227,53 +215,62 @@ def run_digest(key: str = Query(...), test_email: str | None = Query(default=Non
     """Called by cron. Sends one batch of the weekly digest. Use test_email to send one test copy."""
     if key != CRON_SECRET_KEY:
         raise HTTPException(status_code=403, detail='Invalid key')
-    if not (GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN and GMAIL_USER):
-        raise HTTPException(status_code=500, detail='Gmail is not configured')
+    if not (EMAIL_USER and EMAIL_PASS):
+        raise HTTPException(status_code=500, detail='Email is not configured (EMAIL_USER / EMAIL_PASS)')
 
     new, trending = _build_content()
-    token = _gmail_token()
 
-    if test_email:
-        ok, body = _send(token, test_email, _email_html(new, trending, _unsub_url('test')))
-        return {'test_sent': ok, 'detail': body}
+    try:
+        server = _smtp_connect()
+    except smtplib.SMTPAuthenticationError:
+        raise HTTPException(status_code=502, detail='SMTP login failed. Check EMAIL_PASS (use a Gmail App Password)')
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f'SMTP connection failed: {e}')
 
-    week = _week_key()
-    with httpx.Client(timeout=20) as c:
-        state = _get_state(c, week)
-        if state['done']:
-            return {'week': week, 'status': 'already_sent'}
-        users = _all_users(c)
-        skip = _opted_out(c)
+    try:
+        if test_email:
+            server.send_message(_build_message(test_email, _email_html(new, trending, _unsub_url('test'))))
+            return {'test_sent': True, 'to': test_email}
 
-    recipients = [u for u in users if u['id'] not in skip]
-    offset = state['next_offset']
-    batch = recipients[offset:offset + BATCH_SIZE]
+        week = _week_key()
+        with httpx.Client(timeout=20) as c:
+            state = _get_state(c, week)
+            if state['done']:
+                return {'week': week, 'status': 'already_sent'}
+            users = _all_users(c)
+            skip = _opted_out(c)
 
-    def deliver(u):
+        recipients = [u for u in users if u['id'] not in skip]
+        offset = state['next_offset']
+        batch = recipients[offset:offset + BATCH_SIZE]
+
+        sent = failed = 0
+        for u in batch:
+            try:
+                server.send_message(_build_message(u['email'], _email_html(new, trending, _unsub_url(u['id']))))
+                sent += 1
+            except Exception as e:
+                failed += 1
+                print(f'[Digest] Failed for {u["id"]}: {e}', flush=True)
+
+        new_offset = offset + len(batch)
+        done = new_offset >= len(recipients)
+        with httpx.Client(timeout=20) as c:
+            _save_state(c, week, new_offset, done)
+
+        return {
+            'week': week,
+            'total_recipients': len(recipients),
+            'sent': sent,
+            'failed': failed,
+            'next_offset': new_offset,
+            'done': done,
+        }
+    finally:
         try:
-            ok, _ = _send(token, u['email'], _email_html(new, trending, _unsub_url(u['id'])))
-            return ok
+            server.quit()
         except Exception:
-            return False
-
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        results = list(pool.map(deliver, batch))
-
-    sent = sum(1 for ok in results if ok)
-    failed = len(results) - sent
-    new_offset = offset + len(batch)
-    done = new_offset >= len(recipients)
-    with httpx.Client(timeout=20) as c:
-        _save_state(c, week, new_offset, done)
-
-    return {
-        'week': week,
-        'total_recipients': len(recipients),
-        'sent': sent,
-        'failed': failed,
-        'next_offset': new_offset,
-        'done': done,
-    }
+            pass
 
 
 @digest_app.get('/MovieSphere/digest/unsubscribe', response_class=HTMLResponse)
