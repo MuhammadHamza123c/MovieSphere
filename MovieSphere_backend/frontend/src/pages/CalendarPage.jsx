@@ -197,7 +197,7 @@ export default function CalendarPage() {
                                     aria-label={active ? 'Remove reminder' : 'Notify me on release day'}
                                     title={active ? 'Reminder set. Click to remove' : 'Notify me on release day'}
                                     disabled={busyKey === key}
-                                    className={`absolute top-1 left-1 z-10 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md border cursor-pointer transition-all hover:scale-110 disabled:opacity-60 ${
+                                    className={`absolute top-1 left-1 z-10 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md border cursor-pointer transition-all duration-200 hover:scale-110 disabled:opacity-60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${
                                       active
                                         ? 'bg-indigo-500 border-indigo-300/50 text-white shadow-lg shadow-indigo-500/50'
                                         : 'bg-black/70 border-white/30 text-white hover:bg-indigo-500/80'
