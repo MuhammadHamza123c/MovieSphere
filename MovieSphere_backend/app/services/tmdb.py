@@ -445,6 +445,11 @@ def actor_it(id: int):
                 f"https://image.tmdb.org/t/p/w500{movies.get('cast')[movie].get('poster_path')}"
                 if movies.get('cast')[movie].get('poster_path')
                 else "https://znuiuhxyhpgqmdftansc.supabase.co/storage/v1/object/public/user_files/images/no_image_avail.png"
+            ),
+            'Backdrop_path': (
+                f"https://image.tmdb.org/t/p/w1280{movies.get('cast')[movie].get('backdrop_path')}"
+                if movies.get('cast')[movie].get('backdrop_path')
+                else None
             )
         }
         for movie in range(movie_length)]
