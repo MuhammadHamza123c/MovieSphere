@@ -1,5 +1,7 @@
 import hashlib
 import hmac
+import os
+import random
 from datetime import date
 from html import escape
 
@@ -17,7 +19,14 @@ daily_app = APIRouter()
 
 BATCH_SIZE = 10      # users per cron run (keeps us under Vercel's time limit)
 MAX_ITEMS = 4        # watch list items per email
-GROQ_MODEL = 'llama-3.3-70b-versatile'
+GROQ_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
+STYLES = [
+    'witty and playful', 'warm and cozy', 'dramatic, like a movie trailer voiceover',
+    'mysterious and cinematic', 'nostalgic and reflective', 'hype and energetic',
+    'dry British humour', 'poetic but short', 'friendly with a light pun',
+    'late-night and atmospheric', 'bold and confident', 'curious, like a film critic friend',
+]
+LENGTHS = ['8 to 12', '12 to 18', '18 to 24']
 
 
 # ---------- watch list data ----------
@@ -61,33 +70,66 @@ def _watch_list(c, user_id):
 
 def _fallback_intro(name):
     hello = f'Hi {name},' if name else 'Hey there,'
-    return f'{hello} your next favourite story is already waiting in your list. Tonight could be the night.'
+    return f'{hello} something good is waiting for you in your list today.'
+
+
+def _groq_key():
+    return GROQ_API_KEY or os.getenv('groq_api_key') or os.getenv('GROQ_API_KEY')
+
+
+def _generate_intro(name, titles):
+    """Returns (text, source, error). A new, random style and length every call."""
+    fallback = _fallback_intro(name)
+    key = _groq_key()
+    if not key:
+        return fallback, 'fallback', 'Groq API key is missing on the server'
+
+    style = random.choice(STYLES)
+    length = random.choice(LENGTHS)
+    pick = random.choice(titles)
+    if name:
+        who = 'Address the reader by the name "' + name + '".'
+    else:
+        who = 'Do not use any name, and do not start with "Hey there" or "Hi".'
+    prompt = (
+        'Write ONE original opening line for a movie and TV newsletter email. '
+        'Style: ' + style + '. Length: ' + length + ' words. ' + who + ' '
+        'Naturally mention the title "' + pick + '". '
+        'Avoid clichés such as "tonight could be the night" and "your next favourite story". '
+        'At most one emoji. Output only the line, with no quotes and no explanation.'
+    )
+
+    last_err = ''
+    for model in GROQ_MODELS:
+        try:
+            r = httpx.post(
+                'https://api.groq.com/openai/v1/chat/completions',
+                headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
+                json={
+                    'model': model,
+                    'messages': [{'role': 'user', 'content': prompt}],
+                    'temperature': 1.1,
+                    'top_p': 0.95,
+                    'max_tokens': 90,
+                },
+                timeout=12,
+            )
+            if r.status_code == 200:
+                text = r.json()['choices'][0]['message']['content'].strip().strip('"').strip()
+                if text and '\n' not in text and len(text) < 240:
+                    return text, f'groq:{model}', ''
+                last_err = f'{model}: empty or too long output'
+            else:
+                last_err = f'{model} HTTP {r.status_code}: {r.text[:150]}'
+        except Exception as e:
+            last_err = f'{model}: {e}'
+
+    print(f'[Daily] Groq failed: {last_err}', flush=True)
+    return fallback, 'fallback', last_err
 
 
 def _ai_intro(name, titles):
-    if not GROQ_API_KEY:
-        return _fallback_intro(name)
-    who = f'Address the reader as {name}.' if name else 'Do not use a name.'
-    prompt = (
-        'Write ONE short, creative, warm opening line (under 20 words) for a movie and TV newsletter. '
-        f'{who} Naturally mention one of these titles: {", ".join(titles)}. '
-        'Be witty but not cheesy. At most one emoji. Output only the line, with no quotes and no explanation.'
-    )
-    try:
-        r = httpx.post(
-            'https://api.groq.com/openai/v1/chat/completions',
-            headers={'Authorization': f'Bearer {GROQ_API_KEY}', 'Content-Type': 'application/json'},
-            json={'model': GROQ_MODEL, 'messages': [{'role': 'user', 'content': prompt}],
-                  'temperature': 0.9, 'max_tokens': 80},
-            timeout=12,
-        )
-        if r.status_code == 200:
-            text = r.json()['choices'][0]['message']['content'].strip().strip('"')
-            if text and len(text) < 220:
-                return text
-    except Exception:
-        pass
-    return _fallback_intro(name)
+    return _generate_intro(name, titles)[0]
 
 
 # ---------- email HTML ----------
@@ -201,12 +243,12 @@ def run_daily(key: str = Query(...), test_email: str | None = Query(default=None
             items = _watch_list(c, uid)
         if not items:
             return {'test_sent': False, 'detail': 'This user has an empty watch list'}
-        intro = _ai_intro('', [i['title'] for i in items])
+        intro, source, ai_error = _generate_intro('', [i['title'] for i in items])
         ok, detail = _send(test_email, f'🍿 {len(items)} picks waiting in your watch list',
                            _email_html('', intro, items, _daily_unsub_url(uid)))
         if not ok:
             raise HTTPException(status_code=502, detail=f'Brevo error: {detail}')
-        return {'test_sent': True, 'to': test_email, 'intro': intro}
+        return {'test_sent': True, 'to': test_email, 'intro': intro, 'intro_source': source, 'ai_error': ai_error}
 
     day_key = 'daily-' + date.today().isoformat()
     with httpx.Client(timeout=20) as c:
