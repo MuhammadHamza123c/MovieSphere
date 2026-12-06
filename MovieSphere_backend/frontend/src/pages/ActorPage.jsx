@@ -94,6 +94,7 @@ export default function ActorPage() {
         </div>
       </div>
 
+      {/* Biography (left) and Upcoming (right) */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-10">
         <div className="lg:col-span-3">
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-3">Biography</h3>
@@ -103,23 +104,27 @@ export default function ActorPage() {
         <div className="lg:col-span-2">
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-3">Upcoming</h3>
           {upcoming.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-4">
               {upcoming.map(u => (
                 <button
                   key={`${u.Media_type}-${u.Id}`}
                   onClick={() => navigate(`/${u.Media_type === 'tv' ? 'tv' : 'movie'}/${u.Id}`)}
-                  className="group text-left cursor-pointer bg-transparent border-0 p-0"
+                  className="group flex items-center gap-4 p-3 rounded-2xl text-left cursor-pointer bg-[var(--bg-secondary)] border border-[var(--border-primary)] hover:border-indigo-400/40 hover:shadow-lg hover:shadow-indigo-500/10 transition-all"
                 >
-                  <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[var(--bg-tertiary)] ring-1 ring-white/10 shadow-lg shadow-black/20">
+                  <div className="relative w-20 flex-shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-[var(--bg-tertiary)] ring-1 ring-white/10">
                     {u.Poster_path ? (
                       <img src={u.Poster_path} alt={u.Title} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs text-[var(--text-muted)] p-3 text-center">{u.Title}</div>
+                      <div className="w-full h-full flex items-center justify-center text-[10px] text-[var(--text-muted)] p-2 text-center">{u.Title}</div>
                     )}
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-indigo-500 text-white text-[10px] font-bold uppercase tracking-wide">Soon</div>
                   </div>
-                  <div className="mt-2 text-sm font-semibold text-[var(--text-primary)] truncate">{u.Title}</div>
-                  <div className="text-xs text-[var(--text-muted)]">{u.Release_date}</div>
+                  <div className="min-w-0 flex-1">
+                    <span className="inline-block mb-2 px-2 py-0.5 rounded-md bg-indigo-500 text-white text-[10px] font-bold uppercase tracking-wide">
+                      {u.Media_type === 'tv' ? 'TV Show' : 'Movie'} · Soon
+                    </span>
+                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{u.Title}</div>
+                    <div className="text-xs text-[var(--text-muted)] mt-1">{u.Release_date}</div>
+                  </div>
                 </button>
               ))}
             </div>
