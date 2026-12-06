@@ -19,7 +19,8 @@ daily_app = APIRouter()
 
 BATCH_SIZE = 10      # users per cron run (keeps us under Vercel's time limit)
 MAX_ITEMS = 4        # watch list items per email
-GROQ_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
+GROQ_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile']
+GROQ_TEMPERATURE = 1.4   # high creativity
 STYLES = [
     'witty and playful', 'warm and cozy', 'dramatic, like a movie trailer voiceover',
     'mysterious and cinematic', 'nostalgic and reflective', 'hype and energetic',
@@ -102,17 +103,21 @@ def _generate_intro(name, titles):
     last_err = ''
     for model in GROQ_MODELS:
         try:
+            body = {
+                'model': model,
+                'messages': [{'role': 'user', 'content': prompt}],
+                'temperature': GROQ_TEMPERATURE,
+                'top_p': 1,
+                # gpt-oss is a reasoning model: leave room for reasoning tokens before the answer
+                'max_tokens': 800 if model.startswith('openai/') else 120,
+            }
+            if model.startswith('openai/'):
+                body['reasoning_effort'] = 'low'
             r = httpx.post(
                 'https://api.groq.com/openai/v1/chat/completions',
                 headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
-                json={
-                    'model': model,
-                    'messages': [{'role': 'user', 'content': prompt}],
-                    'temperature': 1.1,
-                    'top_p': 0.95,
-                    'max_tokens': 90,
-                },
-                timeout=12,
+                json=body,
+                timeout=20,
             )
             if r.status_code == 200:
                 text = r.json()['choices'][0]['message']['content'].strip().strip('"').strip()
