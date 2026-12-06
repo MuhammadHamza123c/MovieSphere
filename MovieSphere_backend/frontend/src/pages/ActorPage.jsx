@@ -34,6 +34,7 @@ export default function ActorPage() {
   const birthplace = data.Birth_place || data.birth_place || ''
   const knownFor = data.Known_for || data.known_for || ''
   const workList = data.work_list || data.work || []
+  const upcoming = data.Upcoming || []
 
   // Background: backdrop of a well-known title from their filmography
   const heroItem = workList.find(w => w.Backdrop_path) || workList[0]
@@ -62,7 +63,7 @@ export default function ActorPage() {
         <div className="relative z-10 h-full min-h-[360px] md:min-h-[420px] flex flex-col md:flex-row gap-6 md:gap-8 p-6 md:p-10 items-center md:items-end">
           <div className="flex-shrink-0 w-40 md:w-52">
             {profileUrl ? (
-              <img src={profileUrl} alt={name} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-2xl ring-1 ring-white/20" />
+              <img src={profileUrl} alt={name} className="w-full aspect-[2/3] object-cover object-top rounded-2xl shadow-2xl ring-1 ring-white/20 bg-[#1e2040]" />
             ) : (
               <div className="w-full aspect-[2/3] rounded-2xl bg-[#1e2040] flex items-center justify-center text-5xl font-bold text-gray-500">{name[0]}</div>
             )}
@@ -93,9 +94,39 @@ export default function ActorPage() {
         </div>
       </div>
 
-      <div className="mb-10 max-w-3xl">
-        <h3 className="text-lg font-bold text-[var(--text-primary)] mb-3">Biography</h3>
-        <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">{bio}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-10">
+        <div className="lg:col-span-3">
+          <h3 className="text-lg font-bold text-[var(--text-primary)] mb-3">Biography</h3>
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">{bio}</p>
+        </div>
+
+        <div className="lg:col-span-2">
+          <h3 className="text-lg font-bold text-[var(--text-primary)] mb-3">Upcoming</h3>
+          {upcoming.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3">
+              {upcoming.map(u => (
+                <button
+                  key={`${u.Media_type}-${u.Id}`}
+                  onClick={() => navigate(`/${u.Media_type === 'tv' ? 'tv' : 'movie'}/${u.Id}`)}
+                  className="group text-left cursor-pointer bg-transparent border-0 p-0"
+                >
+                  <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[var(--bg-tertiary)] ring-1 ring-white/10 shadow-lg shadow-black/20">
+                    {u.Poster_path ? (
+                      <img src={u.Poster_path} alt={u.Title} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-[var(--text-muted)] p-3 text-center">{u.Title}</div>
+                    )}
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-indigo-500 text-white text-[10px] font-bold uppercase tracking-wide">Soon</div>
+                  </div>
+                  <div className="mt-2 text-sm font-semibold text-[var(--text-primary)] truncate">{u.Title}</div>
+                  <div className="text-xs text-[var(--text-muted)]">{u.Release_date}</div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[var(--text-muted)]">No upcoming releases announced yet.</p>
+          )}
+        </div>
       </div>
 
       {workList.length > 0 && (

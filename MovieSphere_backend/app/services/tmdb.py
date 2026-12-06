@@ -453,6 +453,28 @@ def actor_it(id: int):
             )
         }
         for movie in range(movie_length)]
+    # Upcoming releases: future movies/shows on the actor's credits, earliest first, max 2
+    from datetime import date as _date
+    today = _date.today().isoformat()
+    upcoming_items = []
+    seen = set()
+    for kind, credits_key in (('movie', 'movie_credits'), ('tv', 'tv_credits')):
+        for c in ((data.get(credits_key) or {}).get('cast') or []):
+            rdate = c.get('release_date') or c.get('first_air_date') or ''
+            key = (kind, c.get('id'))
+            if not rdate or rdate <= today or key in seen:
+                continue
+            seen.add(key)
+            upcoming_items.append({
+                'Id': c.get('id'),
+                'Media_type': kind,
+                'Title': c.get('title') or c.get('name') or '',
+                'Release_date': rdate,
+                'Poster_path': f"https://image.tmdb.org/t/p/w500{c.get('poster_path')}" if c.get('poster_path') else None,
+            })
+    upcoming_items.sort(key=lambda x: x['Release_date'])
+    upcoming_items = upcoming_items[:2]
+
     data_list.append({
         'Name': data.get('name'),
         'Profile_pic': f"https://image.tmdb.org/t/p/w500{data.get('profile_path')}",
@@ -461,7 +483,8 @@ def actor_it(id: int):
         'Gender': gender_get,
         'Known_for': data.get('known_for_department'),
         'Birth_place': data.get('place_of_birth'),
-        'work_list': work_list
+        'work_list': work_list,
+        'Upcoming': upcoming_items,
     })
     return data_list
 
