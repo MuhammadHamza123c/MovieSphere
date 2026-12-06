@@ -109,9 +109,9 @@ export default function ActorPage() {
                 <button
                   key={`${u.Media_type}-${u.Id}`}
                   onClick={() => navigate(`/${u.Media_type === 'tv' ? 'tv' : 'movie'}/${u.Id}`)}
-                  className="group flex items-center gap-4 p-3 rounded-2xl text-left cursor-pointer bg-[var(--bg-secondary)] border border-[var(--border-primary)] hover:border-indigo-400/40 hover:shadow-lg hover:shadow-indigo-500/10 transition-all"
+                  className="group flex items-center gap-5 p-4 rounded-2xl text-left cursor-pointer bg-[var(--bg-secondary)] border border-[var(--border-primary)] hover:border-indigo-400/40 hover:shadow-lg hover:shadow-indigo-500/10 transition-all"
                 >
-                  <div className="relative w-20 flex-shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-[var(--bg-tertiary)] ring-1 ring-white/10">
+                  <div className="relative w-36 md:w-44 flex-shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-[var(--bg-tertiary)] ring-1 ring-white/10">
                     {u.Poster_path ? (
                       <img src={u.Poster_path} alt={u.Title} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     ) : (
@@ -122,8 +122,8 @@ export default function ActorPage() {
                     <span className="inline-block mb-2 px-2 py-0.5 rounded-md bg-indigo-500 text-white text-[10px] font-bold uppercase tracking-wide">
                       {u.Media_type === 'tv' ? 'TV Show' : 'Movie'} · Soon
                     </span>
-                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{u.Title}</div>
-                    <div className="text-xs text-[var(--text-muted)] mt-1">{u.Release_date}</div>
+                    <div className="text-base md:text-lg font-bold text-[var(--text-primary)] leading-snug">{u.Title}</div>
+                    <div className="text-sm text-[var(--text-muted)] mt-2">{u.Release_date}</div>
                   </div>
                 </button>
               ))}
