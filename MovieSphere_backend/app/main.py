@@ -33,6 +33,7 @@ from app.api.trailer_digest import trailer_digest_app
 from app.api.notifications import notifications_app
 from app.api.reminders import reminders_app
 from app.api.digest import digest_app
+from app.api.daily import daily_app
 from app.api.credits import credits_app
 from app.api.og import og_app
 from app.api.player import player_app
@@ -64,7 +65,7 @@ async def credit_middleware(request: Request, call_next):
         return await call_next(request)
     if method == 'OPTIONS':
         return await call_next(request)
-    if path in EXEMPT_PATHS or path.startswith('/MovieSphere/home/') or path.startswith('/MovieSphere/og/') or path.startswith('/MovieSphere/trivia/') or path.startswith('/MovieSphere/reminders') or path.startswith('/MovieSphere/digest'):
+    if path in EXEMPT_PATHS or path.startswith('/MovieSphere/home/') or path.startswith('/MovieSphere/og/') or path.startswith('/MovieSphere/trivia/') or path.startswith('/MovieSphere/reminders') or path.startswith('/MovieSphere/digest') or path.startswith('/MovieSphere/daily'):
         return await call_next(request)
 
     cost = get_credit_cost(path, dict(request.query_params))
@@ -132,6 +133,7 @@ app.include_router(trailer_digest_app)
 app.include_router(notifications_app)
 app.include_router(reminders_app)
 app.include_router(digest_app)
+app.include_router(daily_app)
 app.include_router(credits_app)
 app.include_router(og_app)
 app.include_router(player_app)
