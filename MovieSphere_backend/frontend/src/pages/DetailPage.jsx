@@ -6,6 +6,7 @@ import CastCard from '../components/CastCard'
 import GenreTag from '../components/GenreTag'
 import ShareButton from '../components/ShareButton'
 import MovieCard from '../components/MovieCard'
+import ReviewsSection from '../components/ReviewsSection'
 
 export default function DetailPage() {
   const { type, id } = useParams()
@@ -360,6 +361,8 @@ export default function DetailPage() {
           </div>
         </div>
       )}
+
+      <ReviewsSection mediaType={mediaType} id={id} />
 
       {cast.length > 0 && (
         <div id="cast" className="mb-10 scroll-mt-20">
