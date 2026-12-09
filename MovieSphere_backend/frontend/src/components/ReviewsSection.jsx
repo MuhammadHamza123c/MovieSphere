@@ -30,7 +30,7 @@ export default function ReviewsSection({ mediaType, id }) {
   return (
     <section id="tmdb-reviews" className="mt-10 mb-12 scroll-mt-20">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-xl font-bold text-gray-100">Reviews from TMDB</h3>
+      
         <span className="px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 rounded-md text-xs font-semibold">{reviews.length}</span>
       </div>
 
@@ -63,7 +63,7 @@ export default function ReviewsSection({ mediaType, id }) {
           </article>
         ))}
       </div>
-      <p className="mt-4 text-[11px] text-[var(--text-muted)]">Reviews provided by The Movie Database (TMDB).</p>
+    
     </section>
   )
 }
