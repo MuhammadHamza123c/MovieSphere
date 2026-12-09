@@ -362,8 +362,6 @@ export default function DetailPage() {
         </div>
       )}
 
-      <ReviewsSection mediaType={mediaType} id={id} />
-
       {cast.length > 0 && (
         <div id="cast" className="mb-10 scroll-mt-20">
           <h3 className="text-lg font-bold text-gray-200 mb-4">Cast</h3>
@@ -719,6 +717,8 @@ export default function DetailPage() {
             ))}
           </div>
         )}
+<ReviewsSection mediaType={mediaType} id={id} />
+
 {lightbox !== null && mediaItems?.images?.[lightbox] && (
   <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center" onClick={() => setLightbox(null)}>
     <button onClick={() => setLightbox(null)} className="absolute top-5 right-5 z-10 w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white/80 hover:text-white rounded-full transition-all cursor-pointer backdrop-blur-sm border border-white/20 text-lg">?</button>

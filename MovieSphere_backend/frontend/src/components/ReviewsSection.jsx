@@ -28,10 +28,10 @@ export default function ReviewsSection({ mediaType, id }) {
   if (loading || reviews.length === 0) return null
 
   return (
-    <section id="reviews" className="mb-10 scroll-mt-20">
+    <section id="tmdb-reviews" className="mt-10 mb-12 scroll-mt-20">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-bold text-[var(--text-primary)]">Reviews</h3>
-        <span className="text-xs text-[var(--text-muted)]">Top {reviews.length} from TMDB</span>
+        <h3 className="text-xl font-bold text-gray-100">Reviews from TMDB</h3>
+        <span className="px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 rounded-md text-xs font-semibold">{reviews.length}</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -60,19 +60,10 @@ export default function ReviewsSection({ mediaType, id }) {
 
             <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed">{r.excerpt}</p>
 
-            {r.url && (
-              <a
-                href={r.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 self-start text-xs font-semibold text-indigo-400 hover:text-indigo-300"
-              >
-                Read full review on TMDB &nearr;
-              </a>
-            )}
           </article>
         ))}
       </div>
+      <p className="mt-4 text-[11px] text-[var(--text-muted)]">Reviews provided by The Movie Database (TMDB).</p>
     </section>
   )
 }

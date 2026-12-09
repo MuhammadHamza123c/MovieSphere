@@ -1,3 +1,5 @@
+import re
+
 import httpx
 from fastapi import APIRouter, HTTPException, Response
 
@@ -16,8 +18,15 @@ def _avatar(path):
     return f'https://image.tmdb.org/t/p/w45{path}'
 
 
+def _clean(text):
+    text = re.sub(r'<[^>]+>', ' ', text)          # remove HTML tags like <a>
+    text = re.sub(r'https?://\S+', ' ', text)    # remove raw links
+    text = re.sub(r'\s+', ' ', text).strip()      # collapse whitespace and newlines
+    return text
+
+
 def _excerpt(text):
-    text = ' '.join(text.split())       # collapse whitespace and newlines
+    text = _clean(text)
     if len(text) <= EXCERPT_CHARS:
         return text
     cut = text[:EXCERPT_CHARS].rsplit(' ', 1)[0]
@@ -42,7 +51,7 @@ def get_reviews(media_type: str, item_id: int, response: Response):
     items = []
     for rv in r.json().get('results') or []:
         content = (rv.get('content') or '').strip()
-        if not content:
+        if not _clean(content):
             continue
         details = rv.get('author_details') or {}
         items.append({
