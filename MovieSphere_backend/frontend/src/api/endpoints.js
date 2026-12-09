@@ -212,6 +212,21 @@ export async function unsubscribePush(endpoint) {
   return data
 }
 
+export async function fetchReminders() {
+  const { data } = await client.get('/MovieSphere/reminders')
+  return data.MovieSphere || []
+}
+
+export async function addReminder(body) {
+  const { data } = await client.post('/MovieSphere/reminders', body)
+  return data
+}
+
+export async function removeReminder(mediaType, mediaId) {
+  const { data } = await client.delete(`/MovieSphere/reminders/${mediaType}/${mediaId}`)
+  return data
+}
+
 export async function fetchReviews(mediaType, id) {
   const { data } = await client.get(`/MovieSphere/reviews/${mediaType}/${id}`)
   return data.MovieSphere || []
