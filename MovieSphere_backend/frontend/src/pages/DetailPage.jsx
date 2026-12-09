@@ -717,7 +717,7 @@ export default function DetailPage() {
             ))}
           </div>
         )}
-<ReviewsSection mediaType={mediaType} id={id} />
+<ReviewsSection mediaType={mediaType} id={id} refreshKey={comments.length} />
 
 {lightbox !== null && mediaItems?.images?.[lightbox] && (
   <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center" onClick={() => setLightbox(null)}>

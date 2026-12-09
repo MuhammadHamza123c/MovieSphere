@@ -24,7 +24,8 @@ class CommentCreate(BaseModel):
 async def create_comment(body: CommentCreate, user=Depends(get_current_user)):
     if body.rating is not None and (body.rating < 1 or body.rating > 10):
         raise HTTPException(status_code=400, detail='Rating must be between 1 and 10')
-    username = user.user_metadata.get('username', user.email or 'Anonymous')
+    meta = user.user_metadata or {}
+    username = meta.get('username') or meta.get('display_name') or meta.get('full_name') or 'MovieSphere user'
     async with httpx.AsyncClient() as client:
         r = await client.post(
             f'{SUPABASE_URL}/rest/v1/comments',

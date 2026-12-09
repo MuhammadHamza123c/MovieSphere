@@ -12,7 +12,7 @@ function Stars({ value }) {
   )
 }
 
-export default function ReviewsSection({ mediaType, id }) {
+export default function ReviewsSection({ mediaType, id, refreshKey = 0 }) {
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -23,14 +23,14 @@ export default function ReviewsSection({ mediaType, id }) {
       .then(list => { if (!cancelled) { setReviews(list); setLoading(false) } })
       .catch(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [mediaType, id])
+  }, [mediaType, id, refreshKey])
 
   if (loading || reviews.length === 0) return null
 
   return (
     <section id="tmdb-reviews" className="mt-10 mb-12 scroll-mt-20">
       <div className="flex items-center justify-between mb-4">
-      
+        <h3 className="text-xl font-bold text-gray-100">Reviews from TMDB</h3>
         <span className="px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 rounded-md text-xs font-semibold">{reviews.length}</span>
       </div>
 
@@ -49,7 +49,12 @@ export default function ReviewsSection({ mediaType, id }) {
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-[var(--text-primary)] truncate">{r.author}</div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text-primary)] truncate">{r.author}</span>
+                  {r.source === 'MovieSphere' && (
+                    <span className="flex-shrink-0 px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-semibold">MovieSphere</span>
+                  )}
+                </div>
                 <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] mt-0.5">
                   <Stars value={r.rating} />
                   {r.rating ? <span>{r.rating}/10</span> : null}
@@ -63,7 +68,7 @@ export default function ReviewsSection({ mediaType, id }) {
           </article>
         ))}
       </div>
-    
+      <p className="mt-4 text-[11px] text-[var(--text-muted)]">TMDB reviews are provided by The Movie Database (TMDB). MovieSphere reviews are written by our users.</p>
     </section>
   )
 }
